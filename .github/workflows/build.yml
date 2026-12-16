@@ -9,12 +9,17 @@ jobs:
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
       - uses: actions/setup-dotnet@v4
         with:
           dotnet-version: 8.0.x
-      - name: Unzip project
+      - name: Unzip newest project archive
         shell: pwsh
-        run: Expand-Archive -Path (Get-ChildItem -Filter *.zip | Select-Object -First 1).FullName -DestinationPath src -Force
+        run: |
+          $zip = Get-ChildItem -Filter *.zip | Sort-Object { [int](git log -1 --format=%ct -- $_.Name) } -Descending | Select-Object -First 1
+          Write-Host "Using archive: $($zip.Name)"
+          Expand-Archive -Path $zip.FullName -DestinationPath src -Force
       - run: dotnet publish src/Minimalist/Minimalist.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -o out
       - uses: actions/upload-artifact@v4
         with:
