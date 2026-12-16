@@ -7,6 +7,7 @@ permissions:
 jobs:
   build:
     runs-on: windows-latest
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
         with:
@@ -27,12 +28,15 @@ jobs:
           path: out/Minimalist.exe
       - name: Self-test
         continue-on-error: true
+        timeout-minutes: 3
         shell: pwsh
         run: |
-          Start-Process "$PWD/out/Minimalist.exe" -ArgumentList "--selftest" -Wait
+          $p = Start-Process "$PWD/out/Minimalist.exe" -ArgumentList "--selftest" -PassThru
+          if (-not $p.WaitForExit(90000)) { $p.Kill(); "Самопроверка зависла и была остановлена" }
           if (Test-Path selftest.txt) { Get-Content selftest.txt } else { "selftest.txt не создан" }
       - name: Screenshots
         continue-on-error: true
+        timeout-minutes: 6
         shell: pwsh
         run: |
           Add-Type -AssemblyName System.Windows.Forms,System.Drawing
